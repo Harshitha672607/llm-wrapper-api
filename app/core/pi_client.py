@@ -17,7 +17,7 @@ class PIClient:
             "Authorization": f"Bearer {token}"
         }
         logger.info("PI insert: %s", url)
-        resp = requests.post(url, params=params, headers=headers, json=payload, timeout=30)
+        resp = requests.post(url, params=params, headers=headers, json=payload, timeout=120)
         resp.raise_for_status()
         return resp.json()
 
@@ -54,6 +54,20 @@ class PIClient:
         payload = {"dbType": db_type}
         resp = requests.post(url, headers=headers, json=payload, timeout=30)
         resp.raise_for_status()
-        return resp.json()
+
+        try:
+            json_resp = resp.json()
+        except ValueError:
+            return {"data": []}
+
+        if isinstance(json_resp, list):
+            return {"data": json_resp}
+
+        if isinstance(json_resp, dict) and "data" not in json_resp:
+            return {"data": json_resp}
+
+        # Normal case
+        return json_resp
+
 
 pi_client = PIClient()
